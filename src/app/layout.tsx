@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster';
 export const metadata: Metadata = {
   title: 'Hermes HTML Viewer',
   description: 'Run and manage sandboxed HTML instances with persistence.',
+  manifest: '/manifest.json',
 };
 
 export default function RootLayout({
