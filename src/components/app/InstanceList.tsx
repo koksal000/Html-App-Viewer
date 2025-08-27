@@ -124,7 +124,7 @@ export function InstanceList() {
             <CardHeader className="flex-grow">
               <div className="flex items-start justify-between gap-2">
                 <CardTitle className="truncate flex-1">
-                    {instance.logoUrl && <Image src={instance.logoUrl} alt="logo" width={24} height={24} className="inline-block mr-2 rounded-sm" unoptimized/>}
+                    {instance.logo && <Image src={instance.logo} alt="logo" width={24} height={24} className="inline-block mr-2 rounded-sm" unoptimized/>}
                     {instance.name}
                 </CardTitle>
                 {instance.password && <LockKeyhole className="h-4 w-4 text-muted-foreground mt-1" />}

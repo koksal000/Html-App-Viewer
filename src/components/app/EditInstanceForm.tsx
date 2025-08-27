@@ -14,10 +14,14 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 
+const MAX_LOGO_SIZE_MB = 2;
+
 const formSchema = z.object({
   name: z.string().min(1, 'Instance name is required.').max(50),
-  logoUrl: z.string().url('Please enter a valid URL.').optional().or(z.literal('')),
+  logo: z.string().optional(),
+  logoFile: z.any().optional(),
   password: z.string().optional(),
+  removeLogo: z.boolean().optional(),
 });
 
 function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
@@ -33,8 +37,9 @@ function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
-      logoUrl: '',
+      logo: '',
       password: '',
+      removeLogo: false,
     },
   });
 
@@ -50,7 +55,7 @@ function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
               setInstance(data);
               form.reset({
                 name: data.name,
-                logoUrl: data.logoUrl || '',
+                logo: data.logo || '',
                 password: '', // Keep password blank for security
               });
             } else {
@@ -62,7 +67,7 @@ function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
             setInstance(data);
             form.reset({
               name: data.name,
-              logoUrl: data.logoUrl || '',
+              logo: data.logo || '',
               password: '',
             });
           }
@@ -81,6 +86,35 @@ function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
     fetchAndVerify();
   }, [instanceId, router, toast, form, searchParams]);
 
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (!file.type.startsWith('image/')) {
+        form.setError('logoFile', { type: 'custom', message: 'Please select an image file.' });
+        form.setValue('logo', instance?.logo || '');
+        return;
+      }
+      if (file.size > MAX_LOGO_SIZE_MB * 1024 * 1024) {
+        form.setError('logoFile', { type: 'custom', message: `Logo size cannot exceed ${MAX_LOGO_SIZE_MB}MB.` });
+        form.setValue('logo', instance?.logo || '');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result as string;
+        form.setValue('logo', dataUrl, { shouldValidate: true });
+        form.clearErrors('logoFile');
+      };
+      reader.onerror = () => {
+        form.setError('logoFile', { type: 'custom', message: 'Error reading file.' });
+        form.setValue('logo', instance?.logo || '');
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     if (!instance) return;
     setLoading(true);
@@ -88,16 +122,11 @@ function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
       const updatedInstance: HtmlInstance = {
         ...instance,
         name: values.name,
-        logoUrl: values.logoUrl,
+        logo: values.removeLogo ? '' : values.logo,
         password: values.password ? values.password : instance.password,
       };
 
       if (values.password === '') {
-          // If user leaves it blank, respect that. If it had a password, keep it.
-          // To REMOVE password, we need another mechanism, maybe a checkbox.
-          // For now, leaving it blank means "don't change". Let's refine.
-          // If the user submits an empty string, and there was a password, we keep the old one.
-          // A better UX would be "Leave blank to keep unchanged".
           if (instance.password) {
             updatedInstance.password = instance.password;
           } else {
@@ -106,7 +135,6 @@ function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
       } else {
           updatedInstance.password = values.password;
       }
-      // If user provides an empty string in password field but it was not password protected before, it will remain not password protected
       if (!values.password && !instance.password) {
         delete updatedInstance.password;
       }
@@ -182,17 +210,47 @@ function EditInstanceFormComponent({ instanceId }: { instanceId: string }) {
 
             <FormField
               control={form.control}
-              name="logoUrl"
-              render={({ field }) => (
+              name="logoFile"
+              render={() => (
                 <FormItem>
-                  <FormLabel>Logo URL</FormLabel>
+                  <FormLabel>New Logo (Optional)</FormLabel>
                   <FormControl>
-                    <Input type="url" placeholder="https://example.com/logo.png" {...field} />
+                     <Input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={handleLogoFileChange}
+                      className="file:text-primary file:font-semibold"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {form.getValues("logo") && (
+                 <FormField
+                    control={form.control}
+                    name="removeLogo"
+                    render={({ field }) => (
+                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+                            <div className="space-y-0.5">
+                                <FormLabel>Remove Logo</FormLabel>
+                                <FormDescription>
+                                    Check this box to remove the current logo.
+                                </FormDescription>
+                            </div>
+                            <FormControl>
+                                <Input 
+                                    type="checkbox"
+                                    checked={field.value}
+                                    onChange={field.onChange}
+                                    className="h-4 w-4"
+                                />
+                            </FormControl>
+                        </FormItem>
+                    )}
+                    />
+            )}
+
 
             <FormField
               control={form.control}

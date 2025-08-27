@@ -1,4 +1,3 @@
-// This file runs only on the client
 "use client";
 
 const DB_NAME = 'HermesHTMLViewerDB';
@@ -11,7 +10,7 @@ export interface HtmlInstance {
   html: string;
   createdAt: Date;
   password?: string;
-  logoUrl?: string;
+  logo?: string; // Changed from logoUrl to logo to store base64 Data URL
 }
 
 const openDB = (): Promise<IDBDatabase> => {

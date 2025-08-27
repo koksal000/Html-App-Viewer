@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
-import { X, ShieldCheck, ShieldAlert, Loader2, LockKeyhole, Eye, EyeOff } from 'lucide-react';
+import { X, ShieldCheck, ShieldAlert, Loader2, LockKeyhole, Eye, EyeOff, FileCode } from 'lucide-react';
 import { type HtmlInstance, getInstanceById } from '@/lib/db';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -144,8 +144,8 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
   if (initialLoading) {
       return (
         <div className="h-screen w-screen flex items-center justify-center bg-white transition-opacity duration-500">
-           {instance.logoUrl ? (
-                <Image src={instance.logoUrl} alt={`${instance.name} Logo`} width={200} height={200} className="object-contain" unoptimized/>
+           {instance.logo ? (
+                <Image src={instance.logo} alt={`${instance.name} Logo`} width={200} height={200} className="object-contain" unoptimized/>
             ) : (
                 <FileCode className="h-24 w-24 text-muted-foreground" />
             )}
@@ -159,7 +159,7 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-                {instance.logoUrl && <Image src={instance.logoUrl} alt="Logo" width={24} height={24} className="rounded-sm" unoptimized/>}
+                {instance.logo && <Image src={instance.logo} alt="Logo" width={24} height={24} className="rounded-sm" unoptimized/>}
                 Password Required
             </DialogTitle>
             <DialogDescription>

@@ -15,12 +15,15 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2 } from 'lucide-react';
 
+const MAX_LOGO_SIZE_MB = 2;
+
 const formSchema = z.object({
   name: z.string().min(1, 'Instance name is required.').max(50),
   htmlCode: z.string().optional(),
   htmlFile: z.any().optional(),
   password: z.string().optional(),
-  logoUrl: z.string().url('Please enter a valid URL.').optional().or(z.literal('')),
+  logo: z.string().optional(),
+  logoFile: z.any().optional(),
 }).refine(data => (data.htmlCode && data.htmlCode.length > 0) || data.htmlFile, {
   message: "Either paste HTML code or upload a valid HTML file.",
   path: ["htmlCode"],
@@ -37,11 +40,11 @@ export function CreateInstanceForm() {
       name: '',
       htmlCode: '',
       password: '',
-      logoUrl: '',
+      logo: '',
     },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleHtmlFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.type !== 'text/html') {
@@ -60,6 +63,34 @@ export function CreateInstanceForm() {
         form.setValue('htmlCode', '');
       };
       reader.readAsText(file);
+    }
+  };
+
+  const handleLogoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (!file.type.startsWith('image/')) {
+        form.setError('logoFile', { type: 'custom', message: 'Please select an image file.' });
+        form.setValue('logo', '');
+        return;
+      }
+      if (file.size > MAX_LOGO_SIZE_MB * 1024 * 1024) {
+        form.setError('logoFile', { type: 'custom', message: `Logo size cannot exceed ${MAX_LOGO_SIZE_MB}MB.` });
+        form.setValue('logo', '');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const dataUrl = event.target?.result as string;
+        form.setValue('logo', dataUrl, { shouldValidate: true });
+        form.clearErrors('logoFile');
+      };
+      reader.onerror = () => {
+        form.setError('logoFile', { type: 'custom', message: 'Error reading file.' });
+        form.setValue('logo', '');
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -82,7 +113,7 @@ export function CreateInstanceForm() {
         html: values.htmlCode,
         createdAt: new Date(),
         password: values.password,
-        logoUrl: values.logoUrl,
+        logo: values.logo,
       };
 
       await addInstance(newInstance);
@@ -162,7 +193,7 @@ export function CreateInstanceForm() {
                                 <Input 
                                   type="file" 
                                   accept=".html,text/html"
-                                  onChange={handleFileChange}
+                                  onChange={handleHtmlFileChange}
                                   className="file:text-primary file:font-semibold"
                                 />
                             </FormControl>
@@ -175,12 +206,17 @@ export function CreateInstanceForm() {
 
             <FormField
               control={form.control}
-              name="logoUrl"
-              render={({ field }) => (
+              name="logoFile"
+              render={() => (
                 <FormItem>
-                  <FormLabel>Logo URL (Optional)</FormLabel>
+                  <FormLabel>Logo (Optional)</FormLabel>
                   <FormControl>
-                    <Input type="url" placeholder="https://example.com/logo.png" {...field} />
+                    <Input 
+                      type="file" 
+                      accept="image/*"
+                      onChange={handleLogoFileChange}
+                      className="file:text-primary file:font-semibold"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
