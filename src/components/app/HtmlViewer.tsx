@@ -35,6 +35,8 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
           setInstance(data);
           if (data.password) {
             setShowPasswordModal(true);
+          } else {
+            // No password, proceed to permission screen logic
           }
         } else {
           toast({ variant: 'destructive', title: 'Error', description: 'Instance not found.' });
@@ -53,9 +55,15 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
   useEffect(() => {
     if (!loading && instance) {
       const timer = setTimeout(() => {
-        // Always finish initial loading after 2s, regardless of password
-        setInitialLoading(false);
+         if (!instance.password) {
+          setInitialLoading(false);
+        }
       }, 2000);
+
+      // If there's a password, the initial loading is handled after password submission
+      if(instance.password) {
+        setInitialLoading(false);
+      }
       return () => clearTimeout(timer);
     }
   }, [loading, instance]);
@@ -65,13 +73,14 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
     if (passwordInput === instance?.password) {
       setPasswordError('');
       setShowPasswordModal(false);
-      // Let the main effect handle initialLoading
+      setInitialLoading(false); // Hide loading after correct password
     } else {
       setPasswordError('Incorrect password. Please try again.');
     }
   };
 
   const requestPermissions = async () => {
+    setInitialLoading(false); // Ensure loading screen is hidden before asking for permissions
     try {
         const notificationPermission = await Notification.requestPermission();
         if (notificationPermission !== 'granted') {
@@ -106,12 +115,11 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
     if (now - lastClickTime.current < 400) {
       setShowCloseConfirm(true);
       lastClickTime.current = 0;
+       toast({
+        title: 'Çıkma işlemi başlatıldı',
+      });
     } else {
       lastClickTime.current = now;
-      toast({
-        title: 'Close Instance',
-        description: 'Double-click the close button to confirm.',
-      });
     }
   };
 
@@ -139,8 +147,8 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
         </div>
     );
   }
-
-  if (initialLoading) {
+  
+  if (initialLoading && !showPasswordModal) {
       return (
         <div className="h-screen w-screen flex items-center justify-center bg-white transition-opacity duration-500">
            {instance.logo ? (
