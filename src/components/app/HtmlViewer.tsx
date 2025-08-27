@@ -10,7 +10,6 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
-import { Skeleton } from '@/components/ui/skeleton';
 
 export function HtmlViewer({ instanceId }: { instanceId: string }) {
   const [instance, setInstance] = useState<HtmlInstance | null>(null);
@@ -35,8 +34,7 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
           setInstance(data);
           if (data.password) {
             setShowPasswordModal(true);
-          } else {
-            // No password, proceed to permission screen logic
+            setInitialLoading(false); // Don't show logo screen, go straight to password
           }
         } else {
           toast({ variant: 'destructive', title: 'Error', description: 'Instance not found.' });
@@ -53,17 +51,11 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
   }, [instanceId, router, toast]);
 
   useEffect(() => {
-    if (!loading && instance) {
+    if (!loading && instance && !instance.password) {
       const timer = setTimeout(() => {
-         if (!instance.password) {
-          setInitialLoading(false);
-        }
-      }, 2000);
-
-      // If there's a password, the initial loading is handled after password submission
-      if(instance.password) {
         setInitialLoading(false);
-      }
+      }, 2000); 
+
       return () => clearTimeout(timer);
     }
   }, [loading, instance]);
@@ -73,14 +65,18 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
     if (passwordInput === instance?.password) {
       setPasswordError('');
       setShowPasswordModal(false);
-      setInitialLoading(false); // Hide loading after correct password
+      // After correct password, show logo screen
+      setInitialLoading(true);
+      const timer = setTimeout(() => {
+        setInitialLoading(false);
+      }, 2000);
+      return () => clearTimeout(timer);
     } else {
       setPasswordError('Incorrect password. Please try again.');
     }
   };
 
   const requestPermissions = async () => {
-    setInitialLoading(false); // Ensure loading screen is hidden before asking for permissions
     try {
         const notificationPermission = await Notification.requestPermission();
         if (notificationPermission !== 'granted') {
@@ -105,7 +101,7 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
             description: 'There was an issue setting up permissions.',
             variant: 'destructive'
         });
-        setPermissionsGranted(true);
+        setPermissionsGranted(true); // Still proceed even if permissions fail
         setTimeout(() => setShowIframe(true), 500);
     }
   };
@@ -114,10 +110,10 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
     const now = Date.now();
     if (now - lastClickTime.current < 400) {
       setShowCloseConfirm(true);
-      lastClickTime.current = 0;
-       toast({
+      toast({
         title: 'Çıkma işlemi başlatıldı',
       });
+      lastClickTime.current = 0;
     } else {
       lastClickTime.current = now;
     }
@@ -148,7 +144,7 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
     );
   }
   
-  if (initialLoading && !showPasswordModal) {
+  if (initialLoading) {
       return (
         <div className="h-screen w-screen flex items-center justify-center bg-white transition-opacity duration-500">
            {instance.logo ? (
@@ -197,7 +193,7 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
 
   if (!permissionsGranted) {
     return (
-        <div className={`h-screen w-screen flex items-center justify-center bg-background p-4 transition-opacity duration-500 ${!initialLoading && !showPasswordModal ? 'opacity-100' : 'opacity-0'}`}>
+        <div className={`h-screen w-screen flex items-center justify-center bg-background p-4 transition-opacity duration-500 ${!initialLoading ? 'opacity-100' : 'opacity-0'}`}>
             <div className="max-w-md text-center bg-card p-8 rounded-lg shadow-2xl">
                 <ShieldCheck className="mx-auto h-16 w-16 text-primary mb-4" />
                 <h2 className="text-2xl font-bold mb-2">Permissions Required</h2>
@@ -214,7 +210,7 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
   }
 
   return (
-    <div className={`relative h-screen w-screen bg-white transition-opacity duration-500 ${showIframe ? 'opacity-100 blur-0' : 'opacity-0 blur-sm'}`}>
+    <div className={`relative h-screen w-screen bg-black transition-opacity duration-500 ${showIframe ? 'opacity-100' : 'opacity-0'}`}>
       <iframe
         title={instance.name}
         srcDoc={instance.html}
