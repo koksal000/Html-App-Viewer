@@ -14,7 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Loader2, Eye, EyeOff } from 'lucide-react';
 import { Skeleton } from '../ui/skeleton';
 
-const MAX_LOGO_SIZE_MB = 2;
+const MAX_LOGO_SIZE_MB = 10;
 
 const formSchema = z.object({
   name: z.string().min(1, 'Instance name is required.').max(50),

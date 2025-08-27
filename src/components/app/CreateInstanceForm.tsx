@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2 } from 'lucide-react';
 
-const MAX_LOGO_SIZE_MB = 2;
+const MAX_LOGO_SIZE_MB = 10;
 
 const formSchema = z.object({
   name: z.string().min(1, 'Instance name is required.').max(50),
