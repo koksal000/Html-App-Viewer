@@ -53,9 +53,8 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
   useEffect(() => {
     if (!loading && instance) {
       const timer = setTimeout(() => {
-        if (!instance.password) {
-          setInitialLoading(false);
-        }
+        // Always finish initial loading after 2s, regardless of password
+        setInitialLoading(false);
       }, 2000);
       return () => clearTimeout(timer);
     }
@@ -66,7 +65,7 @@ export function HtmlViewer({ instanceId }: { instanceId: string }) {
     if (passwordInput === instance?.password) {
       setPasswordError('');
       setShowPasswordModal(false);
-      setInitialLoading(false); // Start animation after correct password
+      // Let the main effect handle initialLoading
     } else {
       setPasswordError('Incorrect password. Please try again.');
     }
