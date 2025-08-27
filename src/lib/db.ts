@@ -10,6 +10,8 @@ export interface HtmlInstance {
   name: string;
   html: string;
   createdAt: Date;
+  password?: string;
+  logoUrl?: string;
 }
 
 const openDB = (): Promise<IDBDatabase> => {
@@ -49,6 +51,17 @@ export const addInstance = async (instance: HtmlInstance): Promise<void> => {
     transaction.onerror = () => reject(transaction.error);
   });
 };
+
+export const updateInstance = async (instance: HtmlInstance): Promise<void> => {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, 'readwrite');
+      const store = transaction.objectStore(STORE_NAME);
+      store.put(instance);
+      transaction.oncomplete = () => resolve();
+      transaction.onerror = () => reject(transaction.error);
+    });
+  };
 
 export const getAllInstances = async (): Promise<HtmlInstance[]> => {
   const db = await openDB();

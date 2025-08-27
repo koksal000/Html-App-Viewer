@@ -19,7 +19,9 @@ const formSchema = z.object({
   name: z.string().min(1, 'Instance name is required.').max(50),
   htmlCode: z.string().optional(),
   htmlFile: z.any().optional(),
-}).refine(data => data.htmlCode && data.htmlCode.length > 0, {
+  password: z.string().optional(),
+  logoUrl: z.string().url('Please enter a valid URL.').optional().or(z.literal('')),
+}).refine(data => (data.htmlCode && data.htmlCode.length > 0) || data.htmlFile, {
   message: "Either paste HTML code or upload a valid HTML file.",
   path: ["htmlCode"],
 });
@@ -34,6 +36,8 @@ export function CreateInstanceForm() {
     defaultValues: {
       name: '',
       htmlCode: '',
+      password: '',
+      logoUrl: '',
     },
   });
 
@@ -77,6 +81,8 @@ export function CreateInstanceForm() {
         name: values.name,
         html: values.htmlCode,
         createdAt: new Date(),
+        password: values.password,
+        logoUrl: values.logoUrl,
       };
 
       await addInstance(newInstance);
@@ -166,6 +172,34 @@ export function CreateInstanceForm() {
                 />
               </TabsContent>
             </Tabs>
+
+            <FormField
+              control={form.control}
+              name="logoUrl"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Logo URL (Optional)</FormLabel>
+                  <FormControl>
+                    <Input type="url" placeholder="https://example.com/logo.png" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password (Optional)</FormLabel>
+                  <FormControl>
+                    <Input type="password" placeholder="Leave blank for no password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <Button type="submit" disabled={loading} className="w-full" size="lg">
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

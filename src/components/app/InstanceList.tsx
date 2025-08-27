@@ -2,10 +2,14 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { FileCode, Trash2, Clock } from 'lucide-react';
+import Image from 'next/image';
+import { useRouter } from 'next/navigation';
+import { FileCode, Trash2, Clock, LockKeyhole, Pencil, Eye, EyeOff } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { type HtmlInstance, getAllInstances, deleteInstance } from '@/lib/db';
 import { formatDistanceToNow } from 'date-fns';
 import { Skeleton } from '../ui/skeleton';
@@ -14,6 +18,12 @@ export function InstanceList() {
   const [instances, setInstances] = useState<HtmlInstance[]>([]);
   const [loading, setLoading] = useState(true);
   const [instanceToDelete, setInstanceToDelete] = useState<string | null>(null);
+  const [instanceToEdit, setInstanceToEdit] = useState<HtmlInstance | null>(null);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const router = useRouter();
+
 
   useEffect(() => {
     async function fetchInstances() {
@@ -33,6 +43,14 @@ export function InstanceList() {
     setInstanceToDelete(id);
   };
 
+  const handleEditClick = (instance: HtmlInstance) => {
+    if (instance.password) {
+        setInstanceToEdit(instance);
+    } else {
+        router.push(`/edit/${instance.id}`);
+    }
+  };
+
   const handleConfirmDelete = async () => {
     if (instanceToDelete) {
       try {
@@ -45,6 +63,24 @@ export function InstanceList() {
       }
     }
   };
+
+  const handlePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (instanceToEdit && passwordInput === instanceToEdit.password) {
+        setPasswordError('');
+        router.push(`/edit/${instanceToEdit.id}?token=${btoa(passwordInput)}`);
+        setInstanceToEdit(null);
+        setPasswordInput('');
+    } else {
+        setPasswordError('Incorrect password.');
+    }
+  }
+
+  const closePasswordModal = () => {
+    setInstanceToEdit(null);
+    setPasswordInput('');
+    setPasswordError('');
+  }
 
   if (loading) {
     return (
@@ -86,7 +122,13 @@ export function InstanceList() {
         {instances.map(instance => (
           <Card key={instance.id} className="flex flex-col transition-all hover:shadow-lg dark:hover:shadow-primary/10">
             <CardHeader className="flex-grow">
-              <CardTitle className="truncate">{instance.name}</CardTitle>
+              <div className="flex items-start justify-between gap-2">
+                <CardTitle className="truncate flex-1">
+                    {instance.logoUrl && <Image src={instance.logoUrl} alt="logo" width={24} height={24} className="inline-block mr-2 rounded-sm" unoptimized/>}
+                    {instance.name}
+                </CardTitle>
+                {instance.password && <LockKeyhole className="h-4 w-4 text-muted-foreground mt-1" />}
+              </div>
               <CardDescription className="flex items-center gap-1.5 text-xs">
                 <Clock className="h-3 w-3" />
                 Created {formatDistanceToNow(new Date(instance.createdAt), { addSuffix: true })}
@@ -95,6 +137,14 @@ export function InstanceList() {
             <CardContent className="flex items-center justify-between gap-2">
               <Button asChild className="w-full">
                 <Link href={`/view/${instance.id}`}>Open</Link>
+              </Button>
+               <Button
+                variant="outline"
+                size="icon"
+                onClick={() => handleEditClick(instance)}
+                aria-label={`Edit ${instance.name}`}
+              >
+                <Pencil className="h-4 w-4" />
               </Button>
               <Button
                 variant="destructive"
@@ -124,6 +174,34 @@ export function InstanceList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={!!instanceToEdit} onOpenChange={closePasswordModal}>
+        <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+                <DialogTitle>Password Required</DialogTitle>
+                <DialogDescription>
+                    This instance is password protected. Please enter the password to edit it.
+                </DialogDescription>
+            </DialogHeader>
+            <form onSubmit={handlePasswordSubmit} className="grid gap-4 py-4">
+                <div className="relative">
+                    <Input
+                        id="password-edit"
+                        type={showPassword ? "text" : "password"}
+                        value={passwordInput}
+                        onChange={(e) => setPasswordInput(e.target.value)}
+                        placeholder="Enter password"
+                        className="pr-10"
+                    />
+                    <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7" onClick={() => setShowPassword(!showPassword)}>
+                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </Button>
+                </div>
+                {passwordError && <p className="text-sm text-destructive">{passwordError}</p>}
+                <Button type="submit">Unlock and Edit</Button>
+            </form>
+        </DialogContent>
+    </Dialog>
     </>
   );
 }
